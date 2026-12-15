@@ -33,7 +33,7 @@
 }
 #keygenForm input:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 #keygenForm input::placeholder { color: var(--text-mute); }
-#keygenForm #targetPrefix { font-size: 1.3rem; text-transform: uppercase; letter-spacing: .12em; }
+#keygenForm #targetPrefix { font-size: 1.3rem; text-transform: uppercase; letter-spacing: .04em; }
 #keygenForm p, .prefix-guide p, .callout-body, #prefixDifficulty { color: var(--text-dim); }
 #prefixInfo, #progressContainer, .prefix-guide .links, .actions { margin-top: var(--card-pad); }
 #prefixInfo strong { display: block; color: var(--text); margin: var(--gap-tag) 0; }
@@ -47,6 +47,7 @@ button.btn:disabled, #pickPrefix:disabled {
     color: var(--text-dim);
     box-shadow: none;
     transform: none;
+    opacity: .6;
     cursor: not-allowed;
 }
 .progress-bar {
@@ -61,7 +62,7 @@ button.btn:disabled, #pickPrefix:disabled {
 .verified i { color: var(--signal-2); }
 #resultContainer .key-value { white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
 .stats { display: flex; flex-wrap: wrap; gap: var(--grid-gap); }
-.stats dd { font-family: var(--font-mono); }
+.stats dd { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 dialog { margin: auto; width: min(90vw, var(--measure-prose)); max-height: 85vh; }
 dialog::backdrop { background: color-mix(in srgb, var(--bg) 80%, transparent); }
 dialog button { margin-top: var(--grid-gap); }
@@ -70,7 +71,15 @@ dialog button { margin-top: var(--grid-gap); }
 .doc-body { overflow-wrap: anywhere; }
 .device-selector { display: flex; flex-wrap: wrap; gap: var(--gap-link); }
 .device-btn { cursor: pointer; font-family: var(--font-body); }
-.doc-body img { display: block; max-height: 30rem; margin: var(--grid-gap) 0; }
+.doc-body img {
+    display: block;
+    width: auto;
+    max-width: min(100%, 26rem);
+    max-height: 30rem;
+    margin: var(--grid-gap) 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+}
 @media (max-width: 760px) {
     .workspace { grid-template-columns: minmax(0, 1fr); }
     .prefix-guide { padding-top: 0; }
@@ -84,3 +93,4 @@ button.btn-primary:disabled {
     border-color: color-mix(in srgb, var(--signal) 35%, var(--surface));
     color: var(--signal);
 }
+#keygenForm input:disabled { opacity: .6; cursor: not-allowed; }

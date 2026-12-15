@@ -814,7 +814,8 @@
             if (seconds >= 86400) return `${(seconds / 86400).toFixed(1)} days`;
             if (seconds >= 3600) return `${(seconds / 3600).toFixed(1)} hours`;
             if (seconds >= 60) return `${(seconds / 60).toFixed(1)} minutes`;
-            return `${Math.round(seconds)} seconds`;
+            const whole = Math.round(seconds);
+            return `${whole} second${whole === 1 ? '' : 's'}`;
         }
 
         // Calculate and display difficulty estimate
@@ -993,14 +994,14 @@
 
             try {
                 // Initialize the key generator (loads the Ed25519 library)
-                document.getElementById('progressText').textContent = 'Loading Ed25519 library...';
+                document.getElementById('progressText').textContent = 'Loading the Ed25519 library…';
                 await keyGenerator.initialize();
                 
                 // Update progress text with parallelization method
                 if (keyGenerator.generationMode === 'js-fallback') {
-                    document.getElementById('progressText').textContent = 'Using pure JavaScript fallback mode...';
+                    document.getElementById('progressText').textContent = 'Using the JavaScript fallback…';
                 } else if (keyGenerator.workers.length > 0) {
-                    document.getElementById('progressText').textContent = `Initialized ${keyGenerator.workers.length} WASM workers for parallel generation...`;
+                    document.getElementById('progressText').textContent = `Searching with ${keyGenerator.workers.length} WASM workers…`;
                 }
                 
                 const result = await keyGenerator.generateVanityKey(targetPrefix, targetPrefix.length);
@@ -1065,7 +1066,7 @@
             document.getElementById('publicKey').textContent = result.publicKey;
             document.getElementById('privateKey').textContent = result.privateKey;
             document.getElementById('attemptsCount').textContent = result.attempts.toLocaleString();
-            document.getElementById('timeElapsed').textContent = `${result.timeElapsed.toFixed(1)}s`;
+            document.getElementById('timeElapsed').textContent = (result.timeElapsed < 0.1 ? '<0.1s' : `${result.timeElapsed.toFixed(1)}s`);
             document.getElementById('keysPerSecond').textContent = Math.round(result.attempts / result.timeElapsed).toLocaleString();
 
             resultContainer.hidden = false;
