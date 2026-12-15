@@ -1,0 +1,86 @@
+/* Generator */
+.generator .doc-head .mono { margin-bottom: var(--gap-cta); }
+.generator .doc-tagline, .prefix-guide .links { margin-bottom: 0; }
+.workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: clamp(2rem, 5vw, 4rem);
+}
+#keygenForm, dialog {
+    padding: var(--card-pad);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+}
+#avoidGroup {
+    padding-bottom: var(--card-pad);
+    margin-bottom: var(--card-pad);
+    border-bottom: 1px solid var(--border);
+}
+#pickPrefix { margin-top: var(--gap-card-top); cursor: pointer; }
+#pickStatus { color: var(--signal-3); }
+#keygenForm label { display: block; }
+#keygenForm input {
+    width: 100%;
+    margin: var(--gap-cta) 0 var(--gap-link);
+    padding: .75rem 1rem;
+    background: var(--code-bg);
+    color: var(--text);
+    border: 1px solid var(--border-2);
+    border-radius: var(--radius-sm);
+    font: 500 1rem/1.5 var(--font-mono);
+}
+#keygenForm input:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+#keygenForm input::placeholder { color: var(--text-mute); }
+#keygenForm #targetPrefix { font-size: 1.3rem; text-transform: uppercase; letter-spacing: .12em; }
+#keygenForm p, .prefix-guide p, .callout-body, #prefixDifficulty { color: var(--text-dim); }
+#prefixInfo, #progressContainer, .prefix-guide .links, .actions { margin-top: var(--card-pad); }
+#prefixInfo strong { display: block; color: var(--text); margin: var(--gap-tag) 0; }
+.prefix-guide { padding-top: var(--card-pad); }
+.prefix-guide p { margin-top: var(--gap-card-top); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--gap-cta); }
+button.btn { line-height: 1.6; justify-content: center; }
+button.btn:disabled, #pickPrefix:disabled {
+    background: var(--surface-2);
+    border-color: var(--border);
+    color: var(--text-dim);
+    box-shadow: none;
+    transform: none;
+    cursor: not-allowed;
+}
+.progress-bar {
+    background: var(--surface-2);
+    margin-bottom: var(--gap-link);
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+}
+#progressFill { height: .4rem; background: var(--signal-3); }
+#resultContainer { margin-top: var(--sec-head-gap); max-width: var(--list-max); }
+.verified { color: var(--text-dim); margin-top: var(--gap-link); }
+.verified i { color: var(--signal-2); }
+#resultContainer .key-value { white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
+.stats { display: flex; flex-wrap: wrap; gap: var(--grid-gap); }
+.stats dd { font-family: var(--font-mono); }
+dialog { margin: auto; width: min(90vw, var(--measure-prose)); max-height: 85vh; }
+dialog::backdrop { background: color-mix(in srgb, var(--bg) 80%, transparent); }
+dialog button { margin-top: var(--grid-gap); }
+
+/* Import guide */
+.doc-body { overflow-wrap: anywhere; }
+.device-selector { display: flex; flex-wrap: wrap; gap: var(--gap-link); }
+.device-btn { cursor: pointer; font-family: var(--font-body); }
+.doc-body img { display: block; max-height: 30rem; margin: var(--grid-gap) 0; }
+@media (max-width: 760px) {
+    .workspace { grid-template-columns: minmax(0, 1fr); }
+    .prefix-guide { padding-top: 0; }
+}
+@media (max-width: 480px) {
+    #keygenForm, dialog { padding: var(--res-pad); }
+    .actions .btn { flex: 1 0 auto; }
+}
+button.btn-primary:disabled {
+    background: color-mix(in srgb, var(--signal) 12%, var(--surface));
+    border-color: color-mix(in srgb, var(--signal) 35%, var(--surface));
+    color: var(--signal);
+}

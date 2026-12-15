@@ -1,631 +1,182 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MeshCore Custom Key Generator</title>
+    <title>Key generator · meshcore.nexus</title>
+    <meta name="description" content="Generate an Ed25519 key pair for your MeshCore node with a public key prefix you choose.">
+
+    <!-- Set theme before first paint; same key as every other page on the site. -->
     <script>
-        console.log('✓ Using Web Crypto API for Ed25519 key generation');
-        console.log('✓ CPU cores available:', navigator.hardwareConcurrency || 'unknown');
+        (function () {
+            try {
+                var saved = localStorage.getItem('mcn-theme');
+                var theme = saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {}
+        })();
     </script>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
 
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
-            padding: 20px;
-        }
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;450;500;600&display=swap" rel="stylesheet">
+    <script src="https://kit.fontawesome.com/4790004a52.js" crossorigin="anonymous"></script>
 
-        .container {
-            max-width: 800px;
-            margin: 0 auto 40px auto;
-            background: white;
-            border-radius: 15px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-            overflow: hidden;
-        }
-
-        .header {
-            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
-            color: white;
-            padding: 30px;
-            text-align: center;
-        }
-
-        .header h1 {
-            font-size: 2.5em;
-            margin-bottom: 10px;
-            font-weight: 300;
-        }
-
-        .header p {
-            font-size: 1.1em;
-            opacity: 0.9;
-        }
-
-        .content {
-            padding: 40px;
-        }
-
-        .form-group {
-            margin-bottom: 25px;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 600;
-            color: #2c3e50;
-            font-size: 1.1em;
-        }
-
-        input[type="text"], select {
-            width: 100%;
-            padding: 15px;
-            border: 2px solid #e0e0e0;
-            border-radius: 8px;
-            font-size: 16px;
-            transition: border-color 0.3s ease;
-        }
-
-        input[type="text"]:focus, select:focus {
-            outline: none;
-            border-color: #667eea;
-            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-        }
-
-        .hex-input {
-            font-family: 'Courier New', monospace;
-            text-transform: uppercase;
-        }
-
-        .button-group {
-            display: flex;
-            gap: 15px;
-            margin-top: 30px;
-        }
-
-        .btn {
-            flex: 1;
-            padding: 15px 30px;
-            border: none;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
-        }
-
-        .btn-secondary {
-            background: #ecf0f1;
-            color: #2c3e50;
-        }
-
-        .btn-secondary:hover {
-            background: #d5dbdb;
-            transform: translateY(-2px);
-        }
-
-        .btn:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
-            transform: none !important;
-        }
-
-        .progress-container {
-            margin-top: 30px;
-            display: none;
-        }
-
-        .progress-bar {
-            width: 100%;
-            height: 20px;
-            background: #ecf0f1;
-            border-radius: 10px;
-            overflow: hidden;
-            margin-bottom: 10px;
-        }
-
-        .progress-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
-            width: 0%;
-            transition: width 0.3s ease;
-            border-radius: 10px;
-        }
-
-        .progress-text {
-            text-align: center;
-            color: #7f8c8d;
-            font-size: 14px;
-        }
-
-        .result-container {
-            margin-top: 30px;
-            padding: 25px;
-            background: #f8f9fa;
-            border-radius: 10px;
-            border-left: 5px solid #27ae60;
-            display: none;
-        }
-
-        .result-container h3 {
-            color: #27ae60;
-            margin-bottom: 15px;
-            font-size: 1.3em;
-        }
-
-        .key-display {
-            background: white;
-            padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 15px;
-            border: 1px solid #e0e0e0;
-        }
-
-        .key-label {
-            font-weight: 600;
-            color: #2c3e50;
-            margin-bottom: 5px;
-            font-size: 0.9em;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .key-value {
-            font-family: 'Courier New', monospace;
-            font-size: 14px;
-            word-break: break-all;
-            color: #34495e;
-            background: #f8f9fa;
-            padding: 10px;
-            border-radius: 5px;
-            border: 1px solid #e0e0e0;
-        }
-
-        .stats {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 15px;
-            margin-top: 20px;
-        }
-
-        .stat-item {
-            text-align: center;
-            padding: 15px;
-            background: white;
-            border-radius: 8px;
-            border: 1px solid #e0e0e0;
-        }
-
-        .stat-value {
-            font-size: 1.5em;
-            font-weight: 700;
-            color: #2c3e50;
-        }
-
-        .stat-label {
-            font-size: 0.9em;
-            color: #7f8c8d;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-        }
-
-        .error {
-            background: #fee;
-            color: #c0392b;
-            padding: 15px;
-            border-radius: 8px;
-            border-left: 5px solid #c0392b;
-            margin-top: 20px;
-            display: none;
-        }
-
-        .info {
-            background: #e8f4fd;
-            color: #2980b9;
-            padding: 15px;
-            border-radius: 8px;
-            border-left: 5px solid #2980b9;
-            margin-top: 20px;
-            margin-bottom: 30px;
-        }
-
-        .info h4 {
-            margin-bottom: 10px;
-            font-size: 1.1em;
-        }
-
-        .info ul {
-            margin-left: 20px;
-        }
-
-        .info li {
-            margin-bottom: 5px;
-        }
-
-        /* Modal Styles */
-        .modal {
-            display: none;
-            position: fixed;
-            z-index: 1000;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0,0,0,0.5);
-            backdrop-filter: blur(5px);
-        }
-
-        .modal-content {
-            background-color: white;
-            margin: 5% auto;
-            padding: 0;
-            border-radius: 15px;
-            width: 90%;
-            max-width: 600px;
-            max-height: 80vh;
-            overflow-y: auto;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
-            animation: modalSlideIn 0.3s ease-out;
-        }
-
-        /* Hide scrollbar for webkit browsers */
-        .modal-content::-webkit-scrollbar {
-            display: none;
-        }
-
-        /* Hide scrollbar for Firefox */
-        .modal-content {
-            scrollbar-width: none;
-        }
-
-        @keyframes modalSlideIn {
-            from {
-                opacity: 0;
-                transform: translateY(-50px);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0);
-            }
-        }
-
-        .modal-header {
-            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
-            color: white;
-            padding: 20px 25px;
-            border-radius: 15px 15px 0 0;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .modal-header h3 {
-            margin: 0;
-            font-size: 1.3em;
-        }
-
-        .close {
-            color: white;
-            font-size: 28px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: opacity 0.3s ease;
-        }
-
-        .close:hover {
-            opacity: 0.7;
-        }
-
-        .modal-body {
-            padding: 25px;
-        }
-
-        .import-section {
-            margin-bottom: 25px;
-            padding: 20px;
-            background: #f8f9fa;
-            border-radius: 10px;
-            border-left: 4px solid #667eea;
-        }
-
-        .import-section h4 {
-            margin: 0 0 15px 0;
-            color: #2c3e50;
-            font-size: 1.1em;
-        }
-
-        .import-section ol, .import-section ul {
-            margin: 0;
-            padding-left: 20px;
-        }
-
-        .import-section li {
-            margin-bottom: 8px;
-            line-height: 1.5;
-        }
-
-        .warning-box {
-            background: #fff3cd;
-            border: 1px solid #ffeaa7;
-            border-radius: 8px;
-            padding: 12px;
-            margin-bottom: 15px;
-            color: #856404;
-        }
-
-        .warning-box strong {
-            color: #d63031;
-        }
-
-        /* Floating Info Button */
-        .floating-info {
-            position: fixed;
-            top: 30px;
-            right: 30px;
-            width: 60px;
-            height: 60px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.3);
-            transition: all 0.3s ease;
-            z-index: 1000;
-            border: none;
-            color: white;
-            font-size: 24px;
-            text-decoration: none;
-        }
-
-        .floating-info:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.4);
-        }
-
-        .floating-info:active {
-            transform: translateY(-1px);
-        }
-
-        .footer {
-            text-align: center;
-            padding: 20px;
-            color: rgba(255, 255, 255, 0.7);
-            font-size: 14px;
-            margin-top: 40px;
-        }
-
-        .footer a {
-            color: rgba(255, 255, 255, 0.8);
-            text-decoration: none;
-            transition: color 0.3s ease;
-        }
-
-        .footer a:hover {
-            color: white;
-            text-decoration: underline;
-        }
-
-        @media (max-width: 600px) {
-            .container {
-                margin: 10px;
-                border-radius: 10px;
-            }
-
-            .content {
-                padding: 20px;
-            }
-
-            .button-group {
-                flex-direction: column;
-            }
-
-            .header h1 {
-                font-size: 2em;
-            }
-
-            .floating-info {
-                top: 20px;
-                right: 20px;
-                width: 50px;
-                height: 50px;
-                font-size: 20px;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="/design-system/tokens.css">
+    <link rel="stylesheet" href="/design-system/components/bundle.css">
+    <script src="/design-system/components/bundle.js" defer></script>
+    <link rel="stylesheet" href="./keygen.css">
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h1>MeshCore Key Generator</h1>
-            <p>Generate custom Ed25519 keys for MeshCore</p>
-        </div>
+<header class="site nav-wide">
+    <div class="wrap nav">
+        <a class="brand" href="/" aria-label="meshcore.nexus home">
+            <span style="color:var(--signal)"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"><path d="M16 16 L6 8 M16 16 L27 10 M16 16 L9 26 M16 16 L25 25"/></g><g fill="var(--signal-3)"><circle cx="6" cy="8" r="2.2"/><circle cx="27" cy="10" r="2.2"/><circle cx="9" cy="26" r="2.2"/><circle cx="25" cy="25" r="2.2"/></g><circle class="glyph-core" cx="16" cy="16" r="3.2" fill="var(--signal)"/></svg></span>
+            <span>meshcore<span class="dot">.nexus</span></span>
+        </a>
+        <nav class="nav-actions">
+            <a aria-label="Projects" class="nav-link" href="/#projects"><i aria-hidden="true" class="fa-solid fa-cube"></i><span>Projects</span></a>
+            <a aria-label="Guides" class="nav-link" href="/guides/"><i aria-hidden="true" class="fa-solid fa-book-open"></i><span>Guides</span></a>
+            <a aria-label="Resources" class="nav-link" href="/#resources"><i aria-hidden="true" class="fa-solid fa-compass"></i><span>Resources</span></a>
+            <a aria-label="Key generator" class="nav-link is-current" href="./"><i aria-hidden="true" class="fa-solid fa-key"></i><span>Key generator</span></a>
+            <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle color theme" title="Toggle theme">
+                <i aria-hidden="true" class="fa-solid fa-moon"></i>
+                <i aria-hidden="true" class="fa-solid fa-sun"></i>
+            </button>
+        </nav>
+    </div>
+</header>
 
-        <div class="content">
-            <div class="info">
-                <h4>About MeshCore Keys</h4>
-                <ul>
-                    <li>Meshcore uses the first two characters of your public key as a node identifier. It is helpful to be able to select your node id to avoid collisions with neighbors.</li>
-                    <li>This key generator does all processing in your browser - keys never leave your device</li>
-                </ul>
-            </div>
+<main class="wrap section generator">
+    <header class="doc-head">
+        <p class="mono">MeshCore · Ed25519</p>
+        <h1>Key generator</h1>
+        <p class="doc-tagline">Choose a public key prefix. Your browser generates both keys locally.</p>
+    </header>
 
-
-            <!-- Import Instructions Modal -->
-            <div id="importModal" class="modal" style="display: none;">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h3>📋 How to Import Keys into MeshCore</h3>
-                        <span class="close" id="closeModal">&times;</span>
-                    </div>
-                    <div class="modal-body">
-                        <div class="import-section">
-                            <h4>🔧 For Companion Nodes</h4>
-                            <ol>
-                                <li>Connect to your node using the MeshCore app</li>
-                                <li>Tap the <strong>Settings gear</strong> icon</li>
-                                <li>Tap <strong>Manage Identity Key</strong></li>
-                                <li>Paste your <strong>Private Key</strong> into the text box</li>
-                                <li>Tap <strong>Import Private Key</strong></li>
-                                <li><strong>Important:</strong> Tap the checkmark ✓ to save changes in settings</li>
-                            </ol>
-                        </div>
-                        
-                        <div class="import-section">
-                            <h4>💻 For Repeater + Computer</h4>
-                            <p style="margin-bottom: 10px;">If you can connect your repeater directly to a computer:</p>
-                            <ol>
-                                <li>Connect to your repeater via USB serial</li>
-                                <li>Open the <a href="https://flasher.meshcore.co.uk/" target="_blank">MeshCore Web Console</a> or use any terminal</li>
-                                <li>Run the command: <code>set prv.key &lt;your_private_key&gt;</code></li>
-                                <li>Reboot the repeater for the new private key to take effect</li>
-                            </ol>
-                        </div>
-                        
-                        <div class="import-section">
-                            <h4>📡 For Repeater + Companion</h4>
-                            <p style="margin-bottom: 10px;">You can set the private key on a repeater remotely over LoRa:</p>
-                            <ol>
-                                <li>Select Repeater from Contact List</li>
-                                <li>Enter Password and Log into Repeater</li>
-                                <li>Click on <strong>Command Line</strong> option (at the bottom of the repeater info screen)</li>
-                                <li>Enter <code>set prv.key &lt;hex&gt;</code> and press Enter</li>
-                                <li>Reboot the repeater after <code>set prv.key &lt;hex&gt;</code> for the new private key to take effect</li>
-                            </ol>
-                        </div>
-                        
-                        <div class="import-section" style="text-align: center; margin-top: 20px;">
-                            <a href="./instructions" style="display: inline-block; padding: 12px 24px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; text-decoration: none; border-radius: 8px; font-weight: 600; transition: all 0.3s ease;" onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='0 8px 20px rgba(102, 126, 234, 0.3)'" onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='none'">
-                                📋 View Complete Step-by-Step Instructions
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-
-
+    <div class="workspace">
+        <div>
             <form id="keygenForm">
-                <div class="form-group" id="avoidGroup" hidden>
-                    <label for="avoidPrefixes">Prefixes to avoid</label>
-                    <input type="text" id="avoidPrefixes" class="hex-input" placeholder="A1, B7, 3C0F"
-                           aria-describedby="avoidHelp" spellcheck="false">
-                    <small id="avoidHelp">These prefixes are already used nearby. Separate entries with commas.</small>
-                    <div style="margin-top: 10px;">
-                        <button type="button" id="pickPrefix" style="background: none; border: none; color: #4356b3; font: inherit; cursor: pointer; text-decoration: underline;">Pick another</button>
-                        <span id="pickStatus" role="status"></span>
-                    </div>
+                <div id="avoidGroup" hidden>
+                    <label for="avoidPrefixes" class="type-card-title">Prefixes to avoid</label>
+                    <input type="text" id="avoidPrefixes" placeholder="A1, B7, 3C0F" aria-describedby="avoidHelp" spellcheck="false">
+                    <p class="type-small" id="avoidHelp">Prefixes already in use nearby, separated by commas.</p>
+                    <button type="button" class="link" id="pickPrefix"><i class="fa-solid fa-shuffle" aria-hidden="true"></i> <span>Pick another</span></button>
+                    <span role="status" id="pickStatus"></span>
                 </div>
-                <div class="form-group">
-                    <label for="targetPrefix">Target Prefix (Hex):</label>
-                    <input type="text" id="targetPrefix" class="hex-input" 
-                           placeholder="Enter hex prefix (e.g., F8, F8A1, FFF, etc.)" 
-                           maxlength="8" pattern="[0-9A-Fa-f]+">
-                    <small style="color: #7f8c8d; margin-top: 5px; display: block;">
-                        Enter any hex prefix (1-8 characters). Uses all CPU cores. Longer prefixes take longer to find.
-                    </small>
-                    <div id="prefixInfo" style="margin-top: 10px; padding: 10px; background: #f8f9fa; border-radius: 8px; border-left: 4px solid #667eea; display: none;">
-                        <div style="font-weight: 600; color: #2c3e50; margin-bottom: 5px;">📊 Difficulty Estimate</div>
-                        <div id="prefixDifficulty" style="font-size: 14px; color: #34495e;"></div>
-                    </div>
-                    <div id="reservedPrefixWarning" role="alert" hidden style="background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 8px; padding: 12px; margin-top: 10px; color: #856404; font-size: 14px;"></div>
+                <label for="targetPrefix" class="type-card-title">Target prefix</label>
+                <input type="text" id="targetPrefix" placeholder="F8A1" maxlength="8" pattern="[0-9A-Fa-f]+" spellcheck="false" aria-describedby="prefixHelp reservedPrefixWarning">
+                <p class="type-small" id="prefixHelp">Enter 1 to 8 hex digits (0–9, A–F).</p>
+                <div class="callout callout-warning" id="reservedPrefixWarning" role="alert" hidden>
+                    <div class="callout-head"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Warning</div>
+                    <div class="callout-body"><p></p></div>
                 </div>
-
-                <div class="button-group">
-                    <button type="submit" class="btn btn-primary" id="generateBtn">
-                        Generate Key
-                    </button>
-                    <button type="button" class="btn btn-secondary" id="stopBtn" disabled>
-                        Stop
-                    </button>
+                <div id="prefixInfo" hidden>
+                    <h2 class="mono">Difficulty estimate</h2>
+                    <div id="prefixDifficulty" class="type-count"></div>
+                </div>
+                <div class="actions">
+                    <button type="submit" class="btn btn-primary" id="generateBtn" disabled><i class="fa-solid fa-key" aria-hidden="true"></i> Generate key</button>
+                    <button type="button" class="btn btn-ghost" id="stopBtn" disabled><i class="fa-solid fa-stop" aria-hidden="true"></i> <span>Stop</span></button>
+                </div>
+                <div id="progressContainer" hidden>
+                    <div class="progress-bar"><div id="progressFill"></div></div>
+                    <p class="type-count" id="progressText" role="status"></p>
                 </div>
             </form>
-
-            <div class="progress-container" id="progressContainer">
-                <div class="progress-bar">
-                    <div class="progress-fill" id="progressFill"></div>
-                </div>
-                <div class="progress-text" id="progressText">
-                    Initializing...
-                </div>
-            </div>
-
-            <div class="error" id="errorContainer"></div>
-
-            <div class="result-container" id="resultContainer">
-                <h3>✓ Key Generated Successfully!</h3>
-                
-                <div class="key-display">
-                    <div class="key-label">Public Key:</div>
-                    <div class="key-value" id="publicKey"></div>
-                </div>
-
-                <div class="key-display">
-                    <div class="key-label">Private Key:</div>
-                    <div class="key-value" id="privateKey"></div>
-                </div>
-
-                <div class="stats">
-                    <div class="stat-item">
-                        <div class="stat-value" id="attemptsCount">0</div>
-                        <div class="stat-label">Attempts</div>
-                    </div>
-                    <div class="stat-item">
-                        <div class="stat-value" id="timeElapsed">0s</div>
-                        <div class="stat-label">Time</div>
-                    </div>
-                    <div class="stat-item">
-                        <div class="stat-value" id="keysPerSecond">0</div>
-                        <div class="stat-label">Keys/sec</div>
-                    </div>
-                </div>
-
-                <div class="button-group" style="margin-top: 20px;">
-                    <button type="button" class="btn btn-primary" id="downloadBtn">
-                        Download JSON
-                    </button>
-                    <button type="button" class="btn btn-secondary" id="importInfoBtn">
-                        📋 How to Import Keys
-                    </button>
-                </div>
+            <div class="callout callout-warning" id="errorContainer" role="alert" hidden>
+                <div class="callout-head"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> Warning</div>
+                <div class="callout-body"><p></p></div>
             </div>
         </div>
+
+        <aside class="prefix-guide">
+            <h2 class="type-card-title">Choosing a prefix</h2>
+            <p>MeshCore uses the first two characters of your public key as a one-byte node ID. To avoid collisions, choose an ID that nearby nodes don’t use.</p>
+            <p>The search uses all available CPU cores. Each extra character takes about 16 times as many attempts on average.</p>
+            <div class="links">
+                <a class="link primary" href="instructions/"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Import guide</a>
+                <a class="link" href="https://github.com/agessaman/meshcore-web-keygen" target="_blank" rel="noopener"><i class="fa-brands fa-github" aria-hidden="true"></i> Source</a>
+            </div>
+        </aside>
     </div>
 
-    <!-- Floating Info Button -->
-    <a href="./instructions" class="floating-info" title="View detailed instructions">
-        📋
-    </a>
+    <section id="resultContainer" hidden>
+        <h2 class="type-doc-h2">Key pair generated</h2>
+        <p class="verified"><i class="fa-solid fa-circle-check" aria-hidden="true"></i> Verified the Ed25519 scalar clamping and confirmed that the private key produces this public key.</p>
+        <div class="code-block">
+            <div class="code-head">
+                <span class="code-lang">Public key</span>
+                <button type="button" class="code-copy" aria-label="Copy public key"><i class="fa-regular fa-copy" aria-hidden="true"></i><span>Copy</span></button>
+            </div>
+            <pre><code class="key-value" id="publicKey"></code></pre>
+        </div>
+        <div class="code-block">
+            <div class="code-head">
+                <span class="code-lang">Private key</span>
+                <button type="button" class="code-copy" aria-label="Copy private key"><i class="fa-regular fa-copy" aria-hidden="true"></i><span>Copy</span></button>
+            </div>
+            <pre><code class="key-value" id="privateKey"></code></pre>
+        </div>
+        <dl class="stats">
+            <div><dt class="mono">Attempts</dt><dd id="attemptsCount"></dd></div>
+            <div><dt class="mono">Time</dt><dd id="timeElapsed"></dd></div>
+            <div><dt class="mono">Keys/sec</dt><dd id="keysPerSecond"></dd></div>
+        </dl>
+        <div class="actions">
+            <button type="button" class="btn btn-primary" id="downloadBtn"><i class="fa-solid fa-download" aria-hidden="true"></i> Download JSON</button>
+            <button type="button" class="btn btn-ghost" id="importInfoBtn"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Show import steps</button>
+        </div>
+    </section>
 
-    <!-- Footer -->
-    <div class="footer">
-        <a href="https://github.com/agessaman/meshcore-web-keygen" target="_blank" rel="noopener">
-            📦 View on GitHub
-        </a>
+    <dialog id="importModal" aria-labelledby="importTitle">
+        <div class="doc-body">
+            <h2 id="importTitle">Import your key</h2>
+            <h3>Companion</h3>
+            <ol>
+                <li>Connect to your node in the MeshCore app and tap the settings gear.</li>
+                <li>Tap <strong>Manage Identity Key</strong> and paste your private key into the text box.</li>
+                <li>Tap <strong>Import Private Key</strong>, then tap the checkmark in settings to save.</li>
+            </ol>
+            <h3>Repeater over USB</h3>
+            <ol>
+                <li>Connect the repeater to your computer over USB serial.</li>
+                <li>Open the <a href="https://flasher.meshcore.co.uk/" target="_blank" rel="noopener">MeshCore Web Console</a> or a terminal.</li>
+                <li>Run <code>set prv.key &lt;your_private_key&gt;</code>, then reboot the repeater to apply the key.</li>
+            </ol>
+            <h3>Repeater over LoRa</h3>
+            <ol>
+                <li>On your companion, select the repeater from your contacts. Enter its password and log in.</li>
+                <li>Select <strong>Command Line</strong> at the bottom of the repeater information screen.</li>
+                <li>Type <code>set prv.key &lt;hex&gt;</code> with your private key, press Enter, and reboot the repeater to apply the key.</li>
+            </ol>
+            <a href="instructions/">Read the full import guide</a>
+        </div>
+        <button class="btn btn-ghost" id="closeModal" autofocus><i class="fa-solid fa-xmark" aria-hidden="true"></i> Close</button>
+    </dialog>
+</main>
+
+<footer class="site">
+    <div class="wrap foot">
+        <div class="foot-brand">
+            <span style="color:var(--signal)"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"><path d="M16 16 L6 8 M16 16 L27 10 M16 16 L9 26 M16 16 L25 25"/></g><g fill="var(--signal-3)"><circle cx="6" cy="8" r="2.2"/><circle cx="27" cy="10" r="2.2"/><circle cx="9" cy="26" r="2.2"/><circle cx="25" cy="25" r="2.2"/></g><circle class="glyph-core" cx="16" cy="16" r="3.2" fill="var(--signal)"/></svg></span>
+            <span>meshcore<span class="dot">.nexus</span></span>
+        </div>
+        <div class="foot-links">
+            <a href="/#projects">Projects</a>
+            <a href="/guides/">Guides</a>
+            <a href="/#resources">Resources</a>
+            <a href="./">Key generator</a>
+            <a href="https://github.com/agessaman" target="_blank" rel="noopener">GitHub</a>
+        </div>
+        <p class="foot-note">// off-grid by design · relaying since 2025 · built by Adam Gessaman</p>
     </div>
+</footer>
 
-    <script>
+<script>
         // Web Crypto API Ed25519 implementation
         console.log('✓ Web Crypto API available:', typeof crypto !== 'undefined');
         console.log('✓ Subtle crypto available:', typeof crypto.subtle !== 'undefined');
@@ -1080,11 +631,11 @@
                     const method = this.generationMode === 'js-fallback'
                         ? 'JS fallback'
                         : `${this.workers.length} WASM workers`;
-                    let progressLine = `${this.attempts.toLocaleString()} attempts | ${Math.round(rate).toLocaleString()} keys/sec | ${elapsed.toFixed(1)}s elapsed [${method}]`;
+                    let progressLine = `${this.attempts.toLocaleString()} attempts · ${Math.round(rate).toLocaleString()} keys/sec · ${elapsed.toFixed(1)}s elapsed [${method}]`;
 
                     if (this.perfDebug) {
                         const perf = this.getPerfSnapshot(elapsed);
-                        progressLine += ` | msg ${perf.msgPerSec.toFixed(1)}/s | avg batch ${Math.round(perf.avgBatch)} | wasm ${(perf.wasmShare * 100).toFixed(1)}%`;
+                        progressLine += ` · msg ${perf.msgPerSec.toFixed(1)}/s · avg batch ${Math.round(perf.avgBatch)} · WASM ${(perf.wasmShare * 100).toFixed(1)}%`;
                         const now = performance.now();
                         if (now - this.perfStats.lastLogAt >= 2000) {
                             console.log('Perf debug:', {
@@ -1242,6 +793,7 @@
         const importModal = document.getElementById('importModal');
         const closeModal = document.getElementById('closeModal');
 
+        let canGenerateAnother = false;
         const ESTIMATED_KEYS_PER_SEC_PER_CORE = 1000000;
         const NUM_CORES = navigator.hardwareConcurrency || 4;
 
@@ -1271,7 +823,7 @@
             const prefixDifficulty = document.getElementById('prefixDifficulty');
             
             if (!prefix || prefix.length === 0) {
-                prefixInfo.style.display = 'none';
+                prefixInfo.hidden = true;
                 return;
             }
             
@@ -1298,41 +850,18 @@
                 ? formatKeysPerSec(currentRate)
                 : `${formatKeysPerSec(estimatedKeysPerSecond)} on ${NUM_CORES} cores`;
             
-            let difficultyLevel, difficultyColor;
-            if (expectedAttempts <= 1000) {
-                difficultyLevel = "Very Easy";
-                difficultyColor = "#27ae60";
-            } else if (expectedAttempts <= 100000) {
-                difficultyLevel = "Easy";
-                difficultyColor = "#2ecc71";
-            } else if (expectedAttempts <= 10000000) {
-                difficultyLevel = "Moderate";
-                difficultyColor = "#f39c12";
-            } else if (expectedAttempts <= 1000000000) {
-                difficultyLevel = "Hard";
-                difficultyColor = "#e67e22";
-            } else if (expectedAttempts <= 100000000000) {
-                difficultyLevel = "Very Hard";
-                difficultyColor = "#e74c3c";
-            } else {
-                difficultyLevel = "Extreme";
-                difficultyColor = "#8e44ad";
-            }
-            
+            const difficultyLevel = expectedAttempts <= 1e3 ? 'Very easy'
+                : expectedAttempts <= 1e5 ? 'Easy'
+                : expectedAttempts <= 1e7 ? 'Moderate'
+                : expectedAttempts <= 1e9 ? 'Hard'
+                : expectedAttempts <= 1e11 ? 'Very hard' : 'Extreme';
+
             prefixDifficulty.innerHTML = `
-                <div style="margin-bottom: 8px;">
-                    <span style="font-weight: 600; color: ${difficultyColor};">${difficultyLevel}</span> - 
-                    Expected to find in ~${attemptsText} attempts
-                </div>
-                <div style="font-size: 13px; color: #7f8c8d;">
-                    Estimated time: ~${timeText} (at ${rateText})
-                </div>
-                <div style="font-size: 13px; color: #7f8c8d;">
-                    Probability: 1 in ${expectedAttempts.toLocaleString()} (${(probability * 100).toFixed(6)}%)
-                </div>
+                <strong>${difficultyLevel} · About ${attemptsText} attempts</strong>
+                <div>Time estimate · ${timeText} at ${rateText}</div>
+                <div>Odds · 1 in ${expectedAttempts.toLocaleString()} (${(probability * 100).toFixed(6)}%)</div>
             `;
-            
-            prefixInfo.style.display = 'block';
+            prefixInfo.hidden = false;
         }
 
         const params = new URLSearchParams(window.location.search);
@@ -1388,13 +917,16 @@
             const prefix = targetPrefixInput.value.trim().toUpperCase();
             const valid = /^[0-9A-F]{1,8}$/.test(prefix);
             pickStatus.textContent = '';
-            if (/^[0-9A-F]*$/.test(prefix)) updateDifficultyEstimate(prefix);
-            generateBtn.disabled = !valid || isReserved(prefix);
+            updateDifficultyEstimate(valid ? prefix : '');
+            generateBtn.disabled = !progressContainer.hidden || !valid || isReserved(prefix);
+            if (progressContainer.hidden && canGenerateAnother) {
+                stopBtn.disabled = generateBtn.disabled;
+            }
 
             const warning = document.getElementById('reservedPrefixWarning');
             const messages = [];
             if (isReserved(prefix)) {
-                messages.push('Prefixes starting with 00 or FF are reserved: MeshCore firmware rejects those keys.');
+                messages.push('MeshCore reserves 00 and FF. Choose a different first byte.');
             }
             if (avoidMode && valid) {
                 const paths = avoidedPaths();
@@ -1405,7 +937,7 @@
                 }
             }
             warning.hidden = !messages.length;
-            warning.textContent = messages.length ? '⚠️ Warning: ' + messages.join(' ') : '';
+            warning.querySelector('p').textContent = messages.join(' ');
         }
 
         targetPrefixInput.addEventListener('input', updatePrefix);
@@ -1447,15 +979,17 @@
 
             // Hide previous results and errors
             hideError();
-            resultContainer.style.display = 'none';
+            resultContainer.hidden = true;
+            generateBtn.className = 'btn btn-primary';
+            document.getElementById('progressFill').style.width = '0%';
 
             // Show progress
-            progressContainer.style.display = 'block';
+            progressContainer.hidden = false;
             generateBtn.disabled = true;
             if (avoidMode) targetPrefixInput.disabled = avoidInput.disabled = pickButton.disabled = true;
             stopBtn.disabled = false;
-            stopBtn.textContent = 'Stop';
-            stopBtn.className = 'btn btn-secondary';
+            stopBtn.querySelector('span').textContent = 'Stop';
+            stopBtn.querySelector('i').className = 'fa-solid fa-stop';
 
             try {
                 // Initialize the key generator (loads the Ed25519 library)
@@ -1472,32 +1006,31 @@
                 const result = await keyGenerator.generateVanityKey(targetPrefix, targetPrefix.length);
                 
                 if (result) {
-                    displayResult(result, targetPrefix);
+                    displayResult(result);
                 } else {
                     showError('Key generation was stopped.');
                 }
             } catch (error) {
                 showError(`Error generating key: ${error.message}`);
             } finally {
-                progressContainer.style.display = 'none';
-                generateBtn.disabled = false;
+                progressContainer.hidden = true;
                 if (avoidMode) targetPrefixInput.disabled = avoidInput.disabled = pickButton.disabled = false;
-                stopBtn.disabled = false;  // Enable the button for "Generate Another"
-                stopBtn.textContent = 'Generate Another';
-                stopBtn.className = 'btn btn-secondary';
+                canGenerateAnother = true;
+                stopBtn.querySelector('span').textContent = 'Generate another';
+                stopBtn.querySelector('i').className = 'fa-solid fa-rotate-right';
+                updatePrefix();
             }
         });
 
         // Stop/Generate Another button
         stopBtn.addEventListener('click', () => {
-            if (stopBtn.textContent === 'Stop') {
+            if (!progressContainer.hidden) {
                 // Currently generating - stop the process
                 keyGenerator.stop();
                 stopBtn.disabled = true;
             } else {
                 // Currently idle - generate another key
-                resultContainer.style.display = 'none';
-                form.dispatchEvent(new Event('submit'));
+                form.requestSubmit();
             }
         });
 
@@ -1528,76 +1061,42 @@
 
 
 
-        function displayResult(result, targetPrefix) {
+        function displayResult(result) {
             document.getElementById('publicKey').textContent = result.publicKey;
             document.getElementById('privateKey').textContent = result.privateKey;
             document.getElementById('attemptsCount').textContent = result.attempts.toLocaleString();
             document.getElementById('timeElapsed').textContent = `${result.timeElapsed.toFixed(1)}s`;
             document.getElementById('keysPerSecond').textContent = Math.round(result.attempts / result.timeElapsed).toLocaleString();
-            
-            // Remove any existing validation status elements
-            const existingValidationStatuses = resultContainer.querySelectorAll('.key-display');
-            existingValidationStatuses.forEach(element => {
-                const label = element.querySelector('.key-label');
-                if (label && label.textContent === 'Validation Status:') {
-                    element.remove();
-                }
-            });
-            
-            // Add validation status to the result
-            const validationStatus = document.createElement('div');
-            validationStatus.className = 'key-display';
-            validationStatus.innerHTML = `
-                <div class="key-label">Validation Status:</div>
-                <div class="key-value" style="color: #27ae60; font-weight: bold;">
-                    ✓ RFC 8032 Ed25519 compliant - Proper SHA-512 expansion, scalar clamping, and key consistency verified
-                </div>
-            `;
-            
-            // Insert validation status after the private key display
-            const privateKeyDisplay = document.querySelector('.key-display:nth-child(3)');
-            privateKeyDisplay.parentNode.insertBefore(validationStatus, privateKeyDisplay.nextSibling);
-            
-            resultContainer.style.display = 'block';
-            resultContainer.scrollIntoView({ behavior: 'smooth' });
+
+            resultContainer.hidden = false;
+            generateBtn.className = 'btn btn-ghost';
+            resultContainer.scrollIntoView();
         }
 
         function showError(message) {
-            errorContainer.textContent = message;
-            errorContainer.style.display = 'block';
+            errorContainer.querySelector('p').textContent = message;
+            errorContainer.hidden = false;
         }
 
         function hideError() {
-            errorContainer.style.display = 'none';
+            errorContainer.hidden = true;
         }
 
-        // Modal functionality
-        importInfoBtn.addEventListener('click', () => {
-            importModal.style.display = 'block';
+        importInfoBtn.addEventListener('click', () => importModal.showModal());
+        closeModal.addEventListener('click', () => importModal.close());
+        importModal.addEventListener('click', event => {
+            if (event.target === importModal) importModal.close();
         });
 
-        closeModal.addEventListener('click', () => {
-            importModal.style.display = 'none';
-        });
-
-        // Close modal when clicking outside of it
-        window.addEventListener('click', (event) => {
-            if (event.target === importModal) {
-                importModal.style.display = 'none';
-            }
-        });
-
-        // Close modal with Escape key
-        document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape' && importModal.style.display === 'block') {
-                importModal.style.display = 'none';
-            }
+        document.addEventListener('DOMContentLoaded', () => {
+            MCN.themeToggle();
+            MCN.copyButtons();
         });
 
         const urlPrefix = params.get('prefix');
         if (avoidMode) {
             document.getElementById('avoidGroup').hidden = false;
-            pickButton.textContent = width === 4 ? 'Pick another 2-byte prefix' : 'Pick another 1-byte prefix';
+            pickButton.querySelector('span').textContent = width === 4 ? 'Pick another 2-byte prefix' : 'Pick another 1-byte prefix';
             avoidInput.value = parseAvoidList(params.get('avoid')).join(', ');
             avoidInput.addEventListener('input', updatePrefix);
             pickButton.addEventListener('click', pickPrefix);
@@ -1613,7 +1112,7 @@
         }
 
         // Initialize the form
-        targetPrefixInput.focus();
+        targetPrefixInput.focus({ preventScroll: true });
     </script>
 </body>
 </html>

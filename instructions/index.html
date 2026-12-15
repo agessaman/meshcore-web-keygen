@@ -1,840 +1,281 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MeshCore Key Application Instructions</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+    <title>Import your key · meshcore.nexus</title>
+    <meta name="description" content="Import a generated Ed25519 key on a MeshCore companion or repeater.">
 
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            background-attachment: fixed;
-            min-height: 100vh;
-            padding: 20px;
-            line-height: 1.6;
-        }
+    <!-- Set theme before first paint; same key as every other page on the site. -->
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('mcn-theme');
+                var theme = saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {}
+        })();
+    </script>
 
-        .container {
-            max-width: 900px;
-            margin: 0 auto;
-            background: white;
-            border-radius: 15px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-            overflow: hidden;
-            padding-bottom: 20px;
-        }
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;450;500;600&display=swap" rel="stylesheet">
+    <script src="https://kit.fontawesome.com/4790004a52.js" crossorigin="anonymous"></script>
 
-        .header {
-            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
-            color: white;
-            padding: 30px;
-            text-align: center;
-        }
-
-        .header h1 {
-            font-size: 2.5em;
-            margin-bottom: 10px;
-            font-weight: 300;
-        }
-
-        .header p {
-            font-size: 1.1em;
-            opacity: 0.9;
-        }
-
-        .back-button {
-            position: fixed;
-            top: 30px;
-            left: 30px;
-            background: rgba(255,255,255,0.9);
-            color: #2c3e50;
-            border: none;
-            padding: 0;
-            border-radius: 50%;
-            cursor: pointer;
-            text-decoration: none;
-            font-size: 18px;
-            font-weight: 600;
-            transition: all 0.3s ease;
-            z-index: 1000;
-            width: 44px;
-            height: 44px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
-        }
-
-        .back-button:hover {
-            background: rgba(255,255,255,0.95);
-            color: #2c3e50;
-            border-radius: 22px;
-            width: auto;
-            min-width: 170px;
-            padding: 0 16px;
-            box-shadow: 0 12px 35px rgba(0,0,0,0.15);
-            transform: translateY(-2px);
-        }
-
-        .back-button-text {
-            opacity: 0;
-            margin-left: 0;
-            white-space: nowrap;
-            transition: all 0.2s ease;
-            font-size: 13px;
-            font-weight: normal;
-            width: 0;
-            overflow: hidden;
-        }
-
-        .back-button:hover .back-button-text {
-            opacity: 1;
-            width: auto;
-            margin-left: 8px;
-        }
-
-        .back-arrow {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .back-button:not(:hover) {
-            justify-content: center;
-        }
-
-        .content {
-            padding: 40px 40px 20px 40px;
-        }
-
-        .section {
-            margin-bottom: 30px;
-            padding: 25px;
-            background: white;
-            border-radius: 15px;
-            border-left: 5px solid #667eea;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
-        }
-
-        .section:last-child {
-            margin-bottom: 0;
-        }
-
-        .section h2 {
-            color: #2c3e50;
-            margin-bottom: 20px;
-            font-size: 1.5em;
-        }
-
-        .section h3 {
-            color: #34495e;
-            margin: 25px 0 15px 0;
-            font-size: 1.2em;
-        }
-
-        .step {
-            background: #f8f9fa;
-            padding: 20px;
-            margin: 15px 0;
-            border-radius: 10px;
-            border: 1px solid #e0e0e0;
-            position: relative;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-        }
-
-        .step-number {
-            position: absolute;
-            top: -10px;
-            left: 20px;
-            background: #667eea;
-            color: white;
-            width: 30px;
-            height: 30px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: bold;
-            font-size: 14px;
-        }
-
-        .step-content {
-            margin-left: 40px;
-        }
-
-        .image-placeholder {
-            background: #e8f4fd;
-            border: 2px dashed #2980b9;
-            border-radius: 8px;
-            padding: 40px;
-            text-align: center;
-            margin: 20px 0;
-            color: #2980b9;
-            font-style: italic;
-        }
-
-        .warning {
-            background: #fff3cd;
-            border: 1px solid #ffeaa7;
-            border-radius: 8px;
-            padding: 15px;
-            margin: 15px 0;
-            color: #856404;
-        }
-
-        .warning strong {
-            color: #d63031;
-        }
-
-        .tip {
-            background: #d1ecf1;
-            border: 1px solid #bee5eb;
-            border-radius: 8px;
-            padding: 15px;
-            margin: 15px 0;
-            color: #0c5460;
-        }
-
-        .code-block {
-            background: #2c3e50;
-            color: #ecf0f1;
-            padding: 15px;
-            border-radius: 8px;
-            font-family: 'Courier New', monospace;
-            margin: 15px 0;
-            overflow-x: auto;
-        }
-
-        ul, ol {
-            margin-left: 20px;
-            margin-bottom: 15px;
-        }
-
-        li {
-            margin-bottom: 12px;
-            line-height: 1.4;
-        }
-
-        .section ul li:last-child {
-            margin-bottom: 0;
-        }
-
-        .section ul {
-            padding-top: 10px;
-        }
-
-        .prerequisites {
-            background: #e8f5e8;
-            border: 1px solid #c3e6c3;
-            border-radius: 10px;
-            padding: 20px;
-            margin-bottom: 30px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-        }
-
-        .prerequisites h3 {
-            color: #155724;
-            margin-bottom: 15px;
-        }
-
-        .device-selector {
-            display: flex;
-            gap: 15px;
-            margin: 20px 0;
-        }
-
-        .device-btn {
-            flex: 1;
-            background: white;
-            border: 2px solid #e0e0e0;
-            border-radius: 12px;
-            padding: 25px 20px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            text-align: center;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 10px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-        }
-
-        .device-btn:hover {
-            border-color: #667eea;
-            transform: translateY(-2px);
-            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
-        }
-
-        .device-btn.active {
-            border-color: #667eea;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            color: white;
-            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
-        }
-
-        .device-icon {
-            font-size: 2em;
-        }
-
-        .device-title {
-            font-size: 1.2em;
-            font-weight: 600;
-        }
-
-        .device-desc {
-            font-size: 0.9em;
-            opacity: 0.8;
-        }
-
-        .instructions-content {
-            display: none;
-        }
-
-        .instructions-content.active {
-            display: block;
-        }
-
-        .sub-steps {
-            background: white;
-            border: 1px solid #e0e0e0;
-            border-radius: 10px;
-            padding: 20px;
-            margin: 15px 0;
-            border-left: 4px solid #667eea;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-        }
-
-        .sub-steps h4 {
-            color: #2c3e50;
-            margin-bottom: 10px;
-            font-size: 1.1em;
-        }
-
-        .sub-steps p {
-            margin-bottom: 15px;
-        }
-
-        .image-container {
-            margin: 20px 0;
-            text-align: center;
-        }
-
-        .instruction-image {
-            max-width: 100%;
-            height: auto;
-            border-radius: 10px;
-            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
-            border: 1px solid #e0e0e0;
-        }
-
-        .instruction-image:hover {
-            transform: scale(1.02);
-            transition: transform 0.3s ease;
-            box-shadow: 0 12px 35px rgba(0,0,0,0.15);
-        }
-
-        .step-content:not(:has(.image-container)) {
-            padding-bottom: 20px;
-        }
-
-        .sub-steps:not(:has(.image-container)) {
-            padding-bottom: 20px;
-        }
-
-        @media (max-width: 600px) {
-            .container {
-                margin: 5px;
-                border-radius: 10px;
-            }
-
-            .content {
-                padding: 15px;
-            }
-
-            .section {
-                padding: 15px;
-                margin-bottom: 20px;
-            }
-
-            .step {
-                padding: 15px;
-            }
-
-            .step .step-content {
-                margin-left: 0;
-            }
-
-            .sub-steps {
-                padding: 15px;
-            }
-
-            .prerequisites {
-                padding: 15px;
-            }
-
-            .header h1 {
-                font-size: 2em;
-            }
-
-            .back-button {
-                top: 20px;
-                left: 20px;
-                width: 40px;
-                height: 40px;
-                font-size: 16px;
-            }
-
-            .back-button:hover {
-                width: auto;
-                min-width: 150px;
-                padding: 0 12px;
-            }
-
-            .device-selector {
-                flex-direction: column;
-                gap: 12px;
-            }
-
-            .device-btn {
-                padding: 20px 15px;
-            }
-        }
-
-        .footer {
-            text-align: center;
-            padding: 20px;
-            color: rgba(255, 255, 255, 0.7);
-            font-size: 14px;
-            margin-top: 40px;
-        }
-
-        .footer a {
-            color: rgba(255, 255, 255, 0.8);
-            text-decoration: none;
-            transition: color 0.3s ease;
-        }
-
-        .footer a:hover {
-            color: white;
-            text-decoration: underline;
-        }
-    </style>
+    <link rel="stylesheet" href="/design-system/tokens.css">
+    <link rel="stylesheet" href="/design-system/components/bundle.css">
+    <script src="/design-system/components/bundle.js" defer></script>
+    <link rel="stylesheet" href="../keygen.css">
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <a href="../" class="back-button">
-                <span class="back-arrow">←</span><span class="back-button-text">Back to Key Generator</span>
-            </a>
-            <h1>Using Your Generated Key</h1>
-            <p>Step-by-step guide to apply generated keys to your MeshCore device</p>
-        </div>
-
-        <div class="content">
-            <div class="prerequisites">
-                <h3>📋 Prerequisites</h3>
-                <ul>
-                    <li>
-                        Generated Ed25519 key pair from the
-                        <a href="../" target="_blank" rel="noopener">key generator</a>
-                    </li>
-                    <li>MeshCore device (companion or repeater)</li>
-                    <li>MeshCore mobile app installed on your phone or <a href="https://app.meshcore.nz/" target="_blank" rel="noopener">MeshCore Web App</a></li>
-                    <li>USB-C cable for connecting to your device</li>
-                </ul>
-            </div>
-
-            <div class="section">
-                <h2>🔧 Select Your Setup</h2>
-                <p>Choose your setup to see the appropriate instructions:</p>
-                
-                <div class="device-selector">
-                    <button class="device-btn active" data-type="companion">
-                        <span class="device-icon">📱</span>
-                        <span class="device-title">Companion Device</span>
-                        <span class="device-desc">Direct key import via app</span>
-                    </button>
-                    <button class="device-btn" data-type="repeater-serial">
-                        <span class="device-icon">💻</span>
-                        <span class="device-title">Repeater + Computer</span>
-                        <span class="device-desc">Direct console command</span>
-                    </button>
-                    <button class="device-btn" data-type="repeater-companion">
-                        <span class="device-icon">📡</span>
-                        <span class="device-title">Repeater + Companion</span>
-                        <span class="device-desc">Set key over LoRa via app</span>
-                    </button>
-                </div>
-            </div>
-
-            <div class="section instructions-content active" id="companion-instructions">
-                <h2>🔧 Companion Device Instructions</h2>
-                <p>Follow these steps to apply your custom key to a companion device:</p>
-
-                <div class="step">
-                    <div class="step-number">1</div>
-                    <div class="step-content">
-                        <h3>Connect to Your Device</h3>
-                        <p>Connect your phone to the MeshCore device using a USB-C cable or Bluetooth.</p>
-                    </div>
-                </div>
-
-                <div class="step">
-                    <div class="step-number">2</div>
-                    <div class="step-content">
-                        <h3>Open MeshCore App</h3>
-                        <p>Launch the MeshCore mobile app on your phone and connect to your device.</p>
-                        <div class="image-container">
-                            <img src="images/02_Connect.webp" alt="MeshCore app home screen showing connected device" class="instruction-image">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="step">
-                    <div class="step-number">3</div>
-                    <div class="step-content">
-                        <h3>Access Settings</h3>
-                        <p>Tap the Settings gear icon in the top-right corner of the app.</p>
-                        <div class="image-container">
-                            <img src="images/03_Settings.webp" alt="MeshCore app with settings gear icon highlighted" class="instruction-image">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="step">
-                    <div class="step-number">4</div>
-                    <div class="step-content">
-                        <h3>Manage Identity Key</h3>
-                        <p>Scroll down and tap "Manage Identity Key" in the settings menu.</p>
-                        <div class="image-container">
-                            <img src="images/04_Manage_Identity_Key.webp" alt="Settings menu with Manage Identity Key option highlighted" class="instruction-image">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="step">
-                    <div class="step-number">5</div>
-                    <div class="step-content">
-                        <h3>Enter Private Key</h3>
-                        <p>Copy your private key from the key generator and paste it into the text box. Make sure to copy the entire 128-character key.</p>
-                        <div class="image-container">
-                            <img src="images/05_Paste_Private_Key.webp" alt="Private key input field with sample key pasted" class="instruction-image">
-                        </div>
-                        <div class="warning">
-                            <strong>Important:</strong> Only paste the private key, not the public key. The private key is 128 characters long.
-                        </div>
-                    </div>
-                </div>
-
-                <div class="step">
-                    <div class="step-number">6</div>
-                    <div class="step-content">
-                        <h3>Import the Key</h3>
-                        <p>Tap "Import Private Key" to apply the key to your device.</p>
-                        <div class="image-container">
-                            <img src="images/06_Import_Private_Key.webp" alt="Import Private Key button highlighted" class="instruction-image">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="step">
-                    <div class="step-number">7</div>
-                    <div class="step-content">
-                        <h3>Save Changes</h3>
-                        <p>Tap the checkmark ✓ in the top-right corner to save your changes. This step is crucial - the key won't be applied until you save.</p>
-                        <div class="image-container">
-                            <img src="images/07_Checkmark_Save_Settings.webp" alt="Checkmark save button highlighted in top-right corner" class="instruction-image">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="step">
-                    <div class="step-number">8</div>
-                    <div class="step-content">
-                        <h3>Verify the Change</h3>
-                        <p>Return to the main screen and verify that your new public key is displayed. The first two characters should match your desired prefix.</p>
-                        <div class="image-container">
-                            <img src="images/08_Verify_Change.webp" alt="Main screen showing new public key with prefix highlighted" class="instruction-image">
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="section instructions-content" id="repeater-serial-instructions">
-                <h2>💻 Repeater + Computer Instructions</h2>
-                <p>If you can connect your repeater directly to a computer, this is the fastest method:</p>
-
-                <div class="step">
-                    <div class="step-number">1</div>
-                    <div class="step-content">
-                        <h3>Connect via USB Serial</h3>
-                        <p>Connect your repeater device to your computer via USB serial connection.</p>
-                    </div>
-                </div>
-
-                <div class="step">
-                    <div class="step-number">2</div>
-                    <div class="step-content">
-                        <h3>Access the Console</h3>
-                        <p>Open the <a href="https://flasher.meshcore.co.uk/" target="_blank">MeshCore Web Console</a> or use any terminal application to connect to your device.</p>
-                        <div class="tip">
-                            <strong>💡 Tip:</strong> The web console at flasher.meshcore.co.uk provides an easy interface with repeater configuration command reference for configuring your device.
-                        </div>
-                    </div>
-                </div>
-
-                <div class="step">
-                    <div class="step-number">3</div>
-                    <div class="step-content">
-                        <h3>Set the Private Key</h3>
-                        <p>Run the following command in the console:</p>
-                        <div class="code-block">
-                            set prv.key &lt;your_private_key&gt;
-                        </div>
-                        <p>Replace <code>&lt;your_private_key&gt;</code> with your 128-character private key from the key generator.</p>
-                        <div class="warning">
-                            <strong>Important:</strong> Make sure to use the complete 128-character private key. Reboot the repeater after running <code>set prv.key</code> for the new key to take effect.
-                        </div>
-                    </div>
-                </div>
-
-                <div class="step">
-                    <div class="step-number">4</div>
-                    <div class="step-content">
-                        <h3>Verify the Change</h3>
-                        <p>You can verify the key change by checking the device's public key display in settings.</p>
-                    </div>
-                </div>
-
-                <div class="tip">
-                    <strong>💡 Why use the Serial Console?</strong>
-                    <ul>
-                        <li>No need to flash companion firmware</li>
-                        <li>Change the key on the spot without switching firmware</li>
-                        <li>Quick if you’re comfortable using a console</li>
-                        <li>Works with MeshCore web console or any terminal app</li>
-                    </ul>
-                </div>
-            </div>
-
-            <div class="section instructions-content" id="repeater-companion-instructions">
-                <h2>📡 Repeater + Companion Instructions</h2>
-                <p>You can change the private key on a repeater remotely over LoRa using the MeshCore app and the <code>set prv.key</code> command. Follow these steps:</p>
-
-                <div class="step">
-                    <div class="step-number">1</div>
-                    <div class="step-content">
-                        <h3>Select Repeater from Contact List</h3>
-                        <p>Open the MeshCore app and select the repeater from your Contact List.</p>
-                    </div>
-                </div>
-
-                <div class="step">
-                    <div class="step-number">2</div>
-                    <div class="step-content">
-                        <h3>Enter Password and Log into Repeater</h3>
-                        <p>Enter the repeater password and log in to access the repeater.</p>
-                    </div>
-                </div>
-
-                <div class="step">
-                    <div class="step-number">3</div>
-                    <div class="step-content">
-                        <h3>Open Command Line</h3>
-                        <p>Click on the <strong>Command Line</strong> option at the bottom of the repeater info screen.</p>
-                    </div>
-                </div>
-
-                <div class="step">
-                    <div class="step-number">4</div>
-                    <div class="step-content">
-                        <h3>Set the Private Key</h3>
-                        <p>Enter the following command and press Enter:</p>
-                        <div class="code-block">
-                            set prv.key &lt;hex&gt;
-                        </div>
-                        <p>Replace <code>&lt;hex&gt;</code> with your 128-character private key from the key generator.</p>
-                        <div class="warning">
-                            <strong>Important:</strong> Use your complete 128-character private key (hex). The new private key will take effect after you reboot the repeater.
-                        </div>
-                    </div>
-                </div>
-
-                <div class="step">
-                    <div class="step-number">5</div>
-                    <div class="step-content">
-                        <h3>Reboot the Repeater</h3>
-                        <p>Reboot the repeater after running <code>set prv.key &lt;hex&gt;</code> for the new private key to take effect.</p>
-                    </div>
-                </div>
-            </div>
-
-
-            <div class="section instructions-content" id="json-import-instructions">
-                <h2>📄 JSON Import Method (Alternative)</h2>
-                <p>If you downloaded the JSON file from the key generator, you can use this alternative method:</p>
-
-                <div class="step">
-                    <div class="step-number">1</div>
-                    <div class="step-content">
-                        <h3>Access Import Config</h3>
-                        <p>In the MeshCore app settings, tap "Import Config" instead of "Manage Identity Key".</p>
-                        <div class="image-container">
-                            <img src="images/JSON_01_Import_Config.webp" alt="Settings menu with Import Config option highlighted" class="instruction-image">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="step">
-                    <div class="step-number">2</div>
-                    <div class="step-content">
-                        <h3>Select JSON File</h3>
-                        <p>Click Select File to open your OS's file picker. Choose your downloaded JSON file from the file picker. The file should be named something like <code>meshcore_FA_1234567890.json</code>.</p>
-                        <div class="image-container">
-                            <img src="images/JSON_02_Select_File.webp" alt="File picker showing JSON file selection" class="instruction-image">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="step">
-                    <div class="step-number">3</div>
-                    <div class="step-content">
-                        <h3>Import Configuration</h3>
-                        <p>Tap "Import Config" to import the keys from your JSON file.</p>
-                        <div class="image-container">
-                            <img src="images/JSON_03_Import_Config.webp" alt="Import Config button highlighted" class="instruction-image">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="step">
-                    <div class="step-number">4</div>
-                    <div class="step-content">
-                        <h3>Import Success</h3>
-                        <p>You'll see a success notification confirming that the configuration has been imported.</p>
-                        <div class="image-container">
-                            <img src="images/JSON_04_Import_Success_Notification.webp" alt="Import success notification" class="instruction-image">
-                        </div>
-                    </div>
-                </div>
-
-                <div class="step">
-                    <div class="step-number">5</div>
-                    <div class="step-content">
-                        <h3>Verify the Import</h3>
-                        <p>Return to the main screen and verify that your new public key is displayed. The first two characters should match your desired prefix.</p>
-                        <div class="image-container">
-                            <img src="images/JSON_05_Verify_Result.webp" alt="Main screen showing new public key with prefix highlighted" class="instruction-image">
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="section">
-                <h2>🔍 Troubleshooting</h2>
-
-                <h3>Common Issues</h3>
-                <ul>
-                    <li><strong>Key not appearing:</strong> Make sure you tapped the checkmark ✓ to save changes</li>
-                    <li><strong>Wrong key format:</strong> Ensure you're copying the entire 128-character private key</li>
-                    <li><strong>App not detecting device:</strong> Try disconnecting and reconnecting the USB cable</li>
-                    <li><strong>Firmware flash fails:</strong> Try a different USB cable or USB port</li>
-                    <li><strong>Key import fails:</strong> Verify the key was generated correctly and try again</li>
-                </ul>
-
-                <h3>Verification Steps</h3>
-                <ol>
-                    <li>Check that the public key displayed matches your generated key</li>
-                    <li>Verify the first two characters match your desired prefix</li>
-                    <li>Test the connection to ensure the device is working properly</li>
-                    <li>Check the MeshCore network to see your device with the new identifier</li>
-                </ol>
-
-                <div class="tip">
-                    <strong>Pro Tip:</strong> Keep a backup of your private key in a secure location. You'll need it if you ever need to restore your device configuration.
-                </div>
-            </div>
-
-            <div class="section">
-                <h2>📞 Need Help?</h2>
-                <p>If you encounter issues not covered in this guide:</p>
-                <ul>
-                    <li><a href="https://github.com/meshcore-dev/MeshCore/blob/main/docs/faq.md" target="_blank" rel="noopener">MeshCore Documentation (FAQ)</a></li>
-                    <li><a href="https://discord.gg/bSuST8xvet" target="_blank" rel="noopener">MeshCore Discord Community</a></li>
-                    <li><a href="https://meshcore.co.uk/contact.html" target="_blank" rel="noopener">Contact MeshCore Support</a></li>
-                </ul>
-            </div>
-        </div>
-    </div>
-
-    <!-- Footer -->
-    <div class="footer">
-        <a href="https://github.com/agessaman/meshcore-web-keygen" target="_blank" rel="noopener">
-            📦 View on GitHub
+<header class="site nav-wide">
+    <div class="wrap nav">
+        <a class="brand" href="/" aria-label="meshcore.nexus home">
+            <span style="color:var(--signal)"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"><path d="M16 16 L6 8 M16 16 L27 10 M16 16 L9 26 M16 16 L25 25"/></g><g fill="var(--signal-3)"><circle cx="6" cy="8" r="2.2"/><circle cx="27" cy="10" r="2.2"/><circle cx="9" cy="26" r="2.2"/><circle cx="25" cy="25" r="2.2"/></g><circle class="glyph-core" cx="16" cy="16" r="3.2" fill="var(--signal)"/></svg></span>
+            <span>meshcore<span class="dot">.nexus</span></span>
         </a>
+        <nav class="nav-actions">
+            <a aria-label="Projects" class="nav-link" href="/#projects"><i aria-hidden="true" class="fa-solid fa-cube"></i><span>Projects</span></a>
+            <a aria-label="Guides" class="nav-link" href="/guides/"><i aria-hidden="true" class="fa-solid fa-book-open"></i><span>Guides</span></a>
+            <a aria-label="Resources" class="nav-link" href="/#resources"><i aria-hidden="true" class="fa-solid fa-compass"></i><span>Resources</span></a>
+            <a aria-label="Key generator" class="nav-link is-current" href="../"><i aria-hidden="true" class="fa-solid fa-key"></i><span>Key generator</span></a>
+            <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle color theme" title="Toggle theme">
+                <i aria-hidden="true" class="fa-solid fa-moon"></i>
+                <i aria-hidden="true" class="fa-solid fa-sun"></i>
+            </button>
+        </nav>
     </div>
+</header>
 
-    <script>
-        // Device type selector functionality
-        const deviceBtns = document.querySelectorAll('.device-btn');
-        const instructionContents = document.querySelectorAll('.instructions-content');
-        const jsonImportSection = document.getElementById('json-import-instructions');
+<main class="wrap doc-page has-toc">
+    <article class="doc">
+        <nav class="crumbs" aria-label="Breadcrumb">
+            <a href="/">Home</a><i class="fa-solid fa-angle-right" aria-hidden="true"></i><a href="../">Key generator</a>
+        </nav>
+        <header class="doc-head">
+            <h1>Import your key</h1>
+            <p class="doc-tagline">Set the identity key on a MeshCore companion or repeater.</p>
+            <a class="btn btn-primary" href="../"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i> Back to the generator</a>
+        </header>
+        <details class="toc-inline">
+            <summary>On this page</summary>
+            <ol>
+                <li class="lvl-2"><a href="#before">Before you start</a></li>
+                <li class="lvl-2"><a href="#setup">Choose your setup</a></li>
+                <li class="lvl-2"><a href="#steps">Companion</a></li>
+                <li class="lvl-2"><a href="#json-import-instructions">Import a JSON file</a></li>
+                <li class="lvl-2"><a href="#troubleshooting">Troubleshooting</a></li>
+                <li class="lvl-2"><a href="#help">Get help</a></li>
+            </ol>
+        </details>
+        <div class="doc-body">
+            <h2 id="before">Before you start</h2>
+            <ul>
+                <li>Generate an Ed25519 key pair in the <a href="../" target="_blank" rel="noopener">key generator</a>.</li>
+                <li>Have your MeshCore companion or repeater ready.</li>
+                <li>Install the MeshCore app on your phone or open the <a href="https://app.meshcore.nz/" target="_blank" rel="noopener">MeshCore web app</a>.</li>
+                <li>Have a USB-C cable handy for a wired connection.</li>
+            </ul>
 
-        deviceBtns.forEach(btn => {
-            btn.addEventListener('click', () => {
-                const selectedType = btn.getAttribute('data-type');
-                
-                // Update button states
-                deviceBtns.forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                
-                // Update instruction visibility
-                instructionContents.forEach(content => {
-                    content.classList.remove('active');
+            <h2 id="setup">Choose your setup</h2>
+            <p>Select how you’ll connect to see the steps for your device.</p>
+            <div class="device-selector" role="group" aria-label="Device and connection">
+                <button class="device-btn link primary" data-type="companion" aria-pressed="true"><i class="fa-solid fa-mobile-screen" aria-hidden="true"></i> Companion via app</button>
+                <button class="device-btn link" data-type="repeater-serial" aria-pressed="false"><i class="fa-solid fa-laptop" aria-hidden="true"></i> Repeater via USB</button>
+                <button class="device-btn link" data-type="repeater-companion" aria-pressed="false"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> Repeater via LoRa</button>
+            </div>
+
+            <div id="steps">
+                <section id="companion-instructions">
+                    <h2>Companion</h2>
+                    <h3>1. Connect your phone</h3>
+                    <p>Connect your phone to the companion with a USB-C cable or Bluetooth.</p>
+                    <h3>2. Open the MeshCore app</h3>
+                    <p>Launch the mobile app and connect to your device.</p>
+                    <img src="images/02_Connect.webp" alt="MeshCore app home screen showing connected device">
+                    <h3>3. Open settings</h3>
+                    <p>Tap the gear in the upper right corner.</p>
+                    <img src="images/03_Settings.webp" alt="MeshCore app with settings gear icon highlighted">
+                    <h3>4. Find your identity key</h3>
+                    <p>Scroll down and tap <strong>Manage Identity Key</strong>.</p>
+                    <img src="images/04_Manage_Identity_Key.webp" alt="Settings menu with Manage Identity Key option highlighted">
+                    <h3>5. Paste your private key</h3>
+                    <p>Copy the private key from the generator and paste it into the text box.</p>
+                    <img src="images/05_Paste_Private_Key.webp" alt="Private key input field with sample key pasted">
+                    <div class="callout callout-important">
+                        <div class="callout-head"><i class="fa-solid fa-star" aria-hidden="true"></i> Important</div>
+                        <div class="callout-body"><p>Use all 128 characters of the private key. The public key won’t work here.</p></div>
+                    </div>
+                    <h3>6. Import the key</h3>
+                    <p>Tap <strong>Import Private Key</strong>.</p>
+                    <img src="images/06_Import_Private_Key.webp" alt="Import Private Key button highlighted">
+                    <h3>7. Save your changes</h3>
+                    <p>Tap the checkmark in the upper right corner of settings. The key takes effect only after you save.</p>
+                    <img src="images/07_Checkmark_Save_Settings.webp" alt="Checkmark save button highlighted in top-right corner">
+                    <h3>8. Check the public key</h3>
+                    <p>Return to the main screen. Check that the public key matches the one you generated, including the first two characters used for the node ID.</p>
+                    <img src="images/08_Verify_Change.webp" alt="Main screen showing new public key with prefix highlighted">
+                </section>
+
+                <section id="repeater-serial-instructions" hidden>
+                    <h2>Repeater via USB</h2>
+                    <p>If you have a computer nearby and know your way around a console, USB serial is the quickest way to change the key. You can leave the repeater firmware in place without flashing companion firmware.</p>
+                    <h3>1. Connect over USB serial</h3>
+                    <p>Plug the repeater into your computer with a USB cable.</p>
+                    <h3>2. Open a console</h3>
+                    <p>Connect to the repeater in the <a href="https://flasher.meshcore.co.uk/" target="_blank" rel="noopener">MeshCore Web Console</a> or any serial terminal.</p>
+                    <div class="callout callout-tip">
+                        <div class="callout-head"><i class="fa-solid fa-lightbulb" aria-hidden="true"></i> Tip</div>
+                        <div class="callout-body"><p>The web console includes a reference for repeater configuration commands.</p></div>
+                    </div>
+                    <h3>3. Set the private key</h3>
+                    <p>Replace <code>&lt;your_private_key&gt;</code> with all 128 characters of the private key from the generator. Run this command in the console.</p>
+                    <div class="code-block">
+                        <div class="code-head">
+                            <span class="code-lang">MeshCore</span>
+                            <button type="button" class="code-copy" aria-label="Copy MeshCore command"><i class="fa-regular fa-copy" aria-hidden="true"></i><span>Copy</span></button>
+                        </div>
+                        <pre><code class="language-meshcore"><span class="tok-cmd">set</span> <span class="tok-key">prv.key</span> <span class="tok-str">&lt;your_private_key&gt;</span></code></pre>
+                    </div>
+                    <div class="callout callout-important">
+                        <div class="callout-head"><i class="fa-solid fa-star" aria-hidden="true"></i> Important</div>
+                        <div class="callout-body"><p>Reboot the repeater after running <code>set prv.key</code> to apply the new key.</p></div>
+                    </div>
+                    <h3>4. Check the public key</h3>
+                    <p>In settings, check that the repeater displays the public key you generated.</p>
+                </section>
+
+                <section id="repeater-companion-instructions" hidden>
+                    <h2>Repeater via LoRa</h2>
+                    <p>Use the MeshCore app and a companion to change the repeater’s private key remotely over LoRa.</p>
+                    <h3>1. Select the repeater</h3>
+                    <p>Open the MeshCore app and select the repeater from your contact list.</p>
+                    <h3>2. Log in</h3>
+                    <p>Enter the repeater password and log in to the repeater.</p>
+                    <h3>3. Open the command line</h3>
+                    <p>Select <strong>Command Line</strong> at the bottom of the repeater information screen.</p>
+                    <h3>4. Set the private key</h3>
+                    <p>Replace <code>&lt;hex&gt;</code> with all 128 hexadecimal characters of your generated private key. Type the command and press Enter.</p>
+                    <div class="code-block">
+                        <div class="code-head">
+                            <span class="code-lang">MeshCore</span>
+                            <button type="button" class="code-copy" aria-label="Copy MeshCore command"><i class="fa-regular fa-copy" aria-hidden="true"></i><span>Copy</span></button>
+                        </div>
+                        <pre><code class="language-meshcore"><span class="tok-cmd">set</span> <span class="tok-key">prv.key</span> <span class="tok-str">&lt;hex&gt;</span></code></pre>
+                    </div>
+                    <h3>5. Reboot the repeater</h3>
+                    <p>Reboot after running <code>set prv.key</code> so the new private key takes effect.</p>
+                </section>
+            </div>
+
+            <section id="json-import-instructions">
+                <h2>Import a JSON file</h2>
+                <p>If you downloaded the JSON file, you can import it on your companion instead of pasting the private key.</p>
+                <h3>1. Open the configuration importer</h3>
+                <p>In MeshCore app settings, tap <strong>Import Config</strong> instead of <strong>Manage Identity Key</strong>.</p>
+                <img src="images/JSON_01_Import_Config.webp" alt="Settings menu with Import Config option highlighted">
+                <h3>2. Choose your file</h3>
+                <p>Tap <strong>Select File</strong> to open the file picker. Choose the downloaded file. Its name will look like <code>meshcore_FA_1234567890123.json</code>.</p>
+                <img src="images/JSON_02_Select_File.webp" alt="File picker showing JSON file selection">
+                <h3>3. Import the configuration</h3>
+                <p>Tap <strong>Import Config</strong> to import the keys from the file.</p>
+                <img src="images/JSON_03_Import_Config.webp" alt="Import Config button highlighted">
+                <h3>4. Check for confirmation</h3>
+                <p>Look for a notification that the app imported the configuration.</p>
+                <img src="images/JSON_04_Import_Success_Notification.webp" alt="Import success notification">
+                <h3>5. Check the public key</h3>
+                <p>Return to the main screen. Check that the public key matches the one you generated, including the first two characters used for the node ID.</p>
+                <img src="images/JSON_05_Verify_Result.webp" alt="Main screen showing new public key with prefix highlighted">
+            </section>
+
+            <h2 id="troubleshooting">Troubleshooting</h2>
+            <ul>
+                <li>If the new key doesn’t appear, tap the checkmark to save your changes.</li>
+                <li>If the app rejects the format, copy all 128 characters of the private key.</li>
+                <li>If the app can’t find your device, disconnect and reconnect the USB cable.</li>
+                <li>If flashing the firmware fails, try another USB cable or port.</li>
+                <li>If the import fails, verify that the generator produced a valid key pair and try again.</li>
+            </ul>
+            <h3>Verify the import</h3>
+            <ol>
+                <li>Compare the public key on the device with the generated public key.</li>
+                <li>Check the first two characters and confirm that the key starts with your chosen prefix.</li>
+                <li>Test the connection to your device.</li>
+                <li>Look for the new node ID on the MeshCore network.</li>
+            </ol>
+            <div class="callout callout-tip">
+                <div class="callout-head"><i class="fa-solid fa-lightbulb" aria-hidden="true"></i> Tip</div>
+                <div class="callout-body"><p>Keep a secure backup of your private key. You’ll need it to restore your device configuration.</p></div>
+            </div>
+
+            <h2 id="help">Get help</h2>
+            <p>If the problem persists, check the <a href="https://github.com/meshcore-dev/MeshCore/blob/main/docs/faq.md" target="_blank" rel="noopener">MeshCore FAQ</a>, ask in the <a href="https://discord.gg/bSuST8xvet" target="_blank" rel="noopener">MeshCore Discord</a>, or <a href="https://meshcore.co.uk/contact.html" target="_blank" rel="noopener">contact MeshCore support</a>.</p>
+        </div>
+        <div class="doc-foot"><a class="link" href="https://github.com/agessaman/meshcore-web-keygen" target="_blank" rel="noopener"><i class="fa-brands fa-github" aria-hidden="true"></i> Source</a></div>
+    </article>
+    <aside class="toc" aria-label="On this page">
+        <div class="toc-inner">
+            <p class="mono toc-title">On this page</p>
+            <ol>
+                <li class="lvl-2"><a href="#before">Before you start</a></li>
+                <li class="lvl-2"><a href="#setup">Choose your setup</a></li>
+                <li class="lvl-2"><a href="#steps">Companion</a></li>
+                <li class="lvl-2"><a href="#json-import-instructions">Import a JSON file</a></li>
+                <li class="lvl-2"><a href="#troubleshooting">Troubleshooting</a></li>
+                <li class="lvl-2"><a href="#help">Get help</a></li>
+            </ol>
+        </div>
+    </aside>
+</main>
+
+<footer class="site">
+    <div class="wrap foot">
+        <div class="foot-brand">
+            <span style="color:var(--signal)"><svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.5" opacity=".55"><path d="M16 16 L6 8 M16 16 L27 10 M16 16 L9 26 M16 16 L25 25"/></g><g fill="var(--signal-3)"><circle cx="6" cy="8" r="2.2"/><circle cx="27" cy="10" r="2.2"/><circle cx="9" cy="26" r="2.2"/><circle cx="25" cy="25" r="2.2"/></g><circle class="glyph-core" cx="16" cy="16" r="3.2" fill="var(--signal)"/></svg></span>
+            <span>meshcore<span class="dot">.nexus</span></span>
+        </div>
+        <div class="foot-links">
+            <a href="/#projects">Projects</a>
+            <a href="/guides/">Guides</a>
+            <a href="/#resources">Resources</a>
+            <a href="../">Key generator</a>
+            <a href="https://github.com/agessaman" target="_blank" rel="noopener">GitHub</a>
+        </div>
+        <p class="foot-note">// off-grid by design · relaying since 2025 · built by Adam Gessaman</p>
+    </div>
+</footer>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        MCN.themeToggle();
+        MCN.copyButtons();
+        MCN.toc();
+
+        const buttons = document.querySelectorAll('.device-btn');
+        const steps = document.getElementById('steps');
+        buttons.forEach(button => {
+            button.addEventListener('click', () => {
+                const type = button.dataset.type;
+                const selected = document.getElementById(type + '-instructions');
+                buttons.forEach(option => {
+                    option.classList.toggle('primary', option === button);
+                    option.setAttribute('aria-pressed', option === button);
                 });
-                
-                const targetContent = document.getElementById(selectedType + '-instructions');
-                if (targetContent) {
-                    targetContent.classList.add('active');
-                }
-                
-                // Show/hide JSON import section based on workflow
-                if (jsonImportSection) {
-                    if (selectedType === 'companion') {
-                        jsonImportSection.classList.add('active');
-                    } else {
-                        jsonImportSection.classList.remove('active');
-                    }
-                }
-                
-                // Smooth scroll to the instructions
-                setTimeout(() => {
-                    targetContent.scrollIntoView({ 
-                        behavior: 'smooth', 
-                        block: 'start' 
-                    });
-                }, 100);
+                for (const section of steps.children) section.hidden = section !== selected;
+                document.querySelectorAll('a[href="#steps"]').forEach(link => {
+                    link.textContent = selected.querySelector('h2').textContent;
+                });
+                document.getElementById('json-import-instructions').hidden = type !== 'companion';
+                document.querySelectorAll('a[href="#json-import-instructions"]').forEach(link => {
+                    link.parentElement.hidden = type !== 'companion';
+                });
+                steps.scrollIntoView();
             });
         });
-
-        // Initialize with companion instructions visible
-        document.addEventListener('DOMContentLoaded', () => {
-            const companionInstructions = document.getElementById('companion-instructions');
-            if (companionInstructions) {
-                companionInstructions.classList.add('active');
-            }
-            
-            // Show JSON import section by default (companion workflow)
-            if (jsonImportSection) {
-                jsonImportSection.classList.add('active');
-            }
-        });
-    </script>
+    });
+</script>
 </body>
 </html>
