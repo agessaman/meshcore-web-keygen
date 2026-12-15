@@ -499,7 +499,7 @@
                                 <li>Connect to your repeater via USB serial</li>
                                 <li>Open the <a href="https://flasher.meshcore.co.uk/" target="_blank">MeshCore Web Console</a> or use any terminal</li>
                                 <li>Run the command: <code>set prv.key &lt;your_private_key&gt;</code></li>
-                                <li>This will change the device's private key directly</li>
+                                <li>Reboot the repeater for the new private key to take effect</li>
                             </ol>
                         </div>
                         
@@ -527,6 +527,16 @@
 
 
             <form id="keygenForm">
+                <div class="form-group" id="avoidGroup" hidden>
+                    <label for="avoidPrefixes">Prefixes to avoid</label>
+                    <input type="text" id="avoidPrefixes" class="hex-input" placeholder="A1, B7, 3C0F"
+                           aria-describedby="avoidHelp" spellcheck="false">
+                    <small id="avoidHelp">These prefixes are already used nearby. Separate entries with commas.</small>
+                    <div style="margin-top: 10px;">
+                        <button type="button" id="pickPrefix" style="background: none; border: none; color: #4356b3; font: inherit; cursor: pointer; text-decoration: underline;">Pick another</button>
+                        <span id="pickStatus" role="status"></span>
+                    </div>
+                </div>
                 <div class="form-group">
                     <label for="targetPrefix">Target Prefix (Hex):</label>
                     <input type="text" id="targetPrefix" class="hex-input" 
@@ -539,6 +549,7 @@
                         <div style="font-weight: 600; color: #2c3e50; margin-bottom: 5px;">📊 Difficulty Estimate</div>
                         <div id="prefixDifficulty" style="font-size: 14px; color: #34495e;"></div>
                     </div>
+                    <div id="reservedPrefixWarning" role="alert" hidden style="background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 8px; padding: 12px; margin-top: 10px; color: #856404; font-size: 14px;"></div>
                 </div>
 
                 <div class="button-group">
@@ -1324,61 +1335,80 @@
             prefixInfo.style.display = 'block';
         }
 
-        // Update difficulty estimate when user types
-        targetPrefixInput.addEventListener('input', (e) => {
-            const prefix = e.target.value.trim().toUpperCase();
-            if (/^[0-9A-F]*$/.test(prefix)) {
-                updateDifficultyEstimate(prefix);
-                checkReservedPrefix(prefix);
-            } else {
-                // If invalid hex characters, disable button
-                generateBtn.disabled = true;
-                // Also check reserved prefix in case user is typing
-                checkReservedPrefix(prefix);
-            }
-            
-            // If prefix is empty, disable button
-            if (prefix.length === 0) {
-                generateBtn.disabled = true;
-            }
-        });
+        const params = new URLSearchParams(window.location.search);
+        const avoidMode = params.has('avoid');
+        const width = params.get('bytes') === '2' ? 4 : 2;
+        const avoidInput = document.getElementById('avoidPrefixes');
+        const pickButton = document.getElementById('pickPrefix');
+        const pickStatus = document.getElementById('pickStatus');
 
-        // Check for reserved prefixes and show warning, disable button if reserved
-        function checkReservedPrefix(prefix) {
-            const existingWarning = document.getElementById('reservedPrefixWarning');
-            if (existingWarning) {
-                existingWarning.remove();
+        function parseAvoidList(value) {
+            return value.split(',').map(entry => entry.trim().toUpperCase())
+                .filter(entry => /^(?:[0-9A-F]{2}){1,4}$/.test(entry));
+        }
+
+        // Longer entries share the same path. A single byte excludes its entire range.
+        function avoidedPaths() {
+            return new Set(parseAvoidList(avoidInput.value).map(entry => entry.slice(0, width)));
+        }
+
+        function collides(prefix, paths) {
+            return paths.has(prefix.slice(0, 2)) || paths.has(prefix.slice(0, width));
+        }
+
+        function pickPrefix() {
+            const paths = avoidedPaths();
+            const current = targetPrefixInput.value.toUpperCase().slice(0, width);
+            const choices = [];
+            const perByte = width === 4 ? 256 : 1;
+            // Enumerate only 01..FE so even a fully occupied range terminates.
+            for (let i = perByte; i < 255 * perByte; i++) {
+                const prefix = i.toString(16).toUpperCase().padStart(width, '0');
+                if (!collides(prefix, paths)) choices.push(prefix);
             }
 
-            // Check if prefix is reserved (starts with 00 or FF)
-            const isReserved = prefix.length >= 2 && (prefix.startsWith('00') || prefix.startsWith('FF'));
-            
-            if (isReserved) {
-                const warningDiv = document.createElement('div');
-                warningDiv.id = 'reservedPrefixWarning';
-                warningDiv.style.cssText = 'background: #fff3cd; border: 1px solid #ffeaa7; border-radius: 8px; padding: 12px; margin-top: 10px; color: #856404; font-size: 14px;';
-                warningDiv.innerHTML = `<strong>⚠️ Warning:</strong> Prefixes starting with "00" or "FF" are reserved by MeshCore and may cause unexpected behavior in the network.`;
-                
-                const prefixInfo = document.getElementById('prefixInfo');
-                if (prefixInfo && prefixInfo.style.display !== 'none') {
-                    prefixInfo.parentNode.insertBefore(warningDiv, prefixInfo.nextSibling);
-                } else {
-                    targetPrefixInput.parentNode.appendChild(warningDiv);
-                }
-                
-                // Disable the Generate Key button
-                generateBtn.disabled = true;
-            } else {
-                // Enable the Generate Key button if prefix is valid and not reserved
-                // Only enable if prefix is not empty, valid hex, and within length limit
-                if (prefix.length > 0 && /^[0-9A-F]+$/.test(prefix) && prefix.length <= 8) {
-                    generateBtn.disabled = false;
-                } else if (prefix.length === 0) {
-                    // Disable if empty
-                    generateBtn.disabled = true;
-                }
+            const index = choices.indexOf(current);
+            if (index !== -1 && choices.length > 1) choices.splice(index, 1);
+            if (choices.length) {
+                targetPrefixInput.value = choices[Math.floor(Math.random() * choices.length)];
+            }
+            updatePrefix();
+            if (!choices.length) {
+                pickStatus.textContent = 'No free prefixes remain at this path length.';
+            } else if (choices[0] === current) {
+                pickStatus.textContent = 'Only the current prefix is free.';
             }
         }
+
+        function isReserved(prefix) {
+            return prefix.startsWith('00') || prefix.startsWith('FF');
+        }
+
+        function updatePrefix() {
+            const prefix = targetPrefixInput.value.trim().toUpperCase();
+            const valid = /^[0-9A-F]{1,8}$/.test(prefix);
+            pickStatus.textContent = '';
+            if (/^[0-9A-F]*$/.test(prefix)) updateDifficultyEstimate(prefix);
+            generateBtn.disabled = !valid || isReserved(prefix);
+
+            const warning = document.getElementById('reservedPrefixWarning');
+            const messages = [];
+            if (isReserved(prefix)) {
+                messages.push('Prefixes starting with 00 or FF are reserved: MeshCore firmware rejects those keys.');
+            }
+            if (avoidMode && valid) {
+                const paths = avoidedPaths();
+                if (collides(prefix, paths)) {
+                    messages.push('This prefix is already used nearby.');
+                } else if (prefix.length < width && [...paths].some(path => path.startsWith(prefix))) {
+                    messages.push('This short target could match a prefix already used nearby.');
+                }
+            }
+            warning.hidden = !messages.length;
+            warning.textContent = messages.length ? '⚠️ Warning: ' + messages.join(' ') : '';
+        }
+
+        targetPrefixInput.addEventListener('input', updatePrefix);
 
         // Form submission
         form.addEventListener('submit', async (e) => {
@@ -1409,7 +1439,7 @@
             }
 
             // Check for reserved prefixes
-            if (targetPrefix.startsWith('00') || targetPrefix.startsWith('FF')) {
+            if (isReserved(targetPrefix)) {
                 showError('Prefixes starting with "00" or "FF" are reserved by MeshCore and cannot be used.');
                 return;
             }
@@ -1422,6 +1452,7 @@
             // Show progress
             progressContainer.style.display = 'block';
             generateBtn.disabled = true;
+            if (avoidMode) targetPrefixInput.disabled = avoidInput.disabled = pickButton.disabled = true;
             stopBtn.disabled = false;
             stopBtn.textContent = 'Stop';
             stopBtn.className = 'btn btn-secondary';
@@ -1450,6 +1481,7 @@
             } finally {
                 progressContainer.style.display = 'none';
                 generateBtn.disabled = false;
+                if (avoidMode) targetPrefixInput.disabled = avoidInput.disabled = pickButton.disabled = false;
                 stopBtn.disabled = false;  // Enable the button for "Generate Another"
                 stopBtn.textContent = 'Generate Another';
                 stopBtn.className = 'btn btn-secondary';
@@ -1562,23 +1594,21 @@
             }
         });
 
-        // Function to get URL parameters
-        function getUrlParameter(name) {
-            const urlParams = new URLSearchParams(window.location.search);
-            return urlParams.get(name);
-        }
-
-        // Pre-populate prefix from URL parameter
-        const urlPrefix = getUrlParameter('prefix');
-        if (urlPrefix) {
+        const urlPrefix = params.get('prefix');
+        if (avoidMode) {
+            document.getElementById('avoidGroup').hidden = false;
+            pickButton.textContent = width === 4 ? 'Pick another 2-byte prefix' : 'Pick another 1-byte prefix';
+            avoidInput.value = parseAvoidList(params.get('avoid')).join(', ');
+            avoidInput.addEventListener('input', updatePrefix);
+            pickButton.addEventListener('click', pickPrefix);
+            pickPrefix();
+        } else if (urlPrefix) {
             const cleanPrefix = urlPrefix.trim().toUpperCase();
-            if (/^[0-9A-F]+$/.test(cleanPrefix) && cleanPrefix.length <= 8) {
+            if (/^[0-9A-F]{1,8}$/.test(cleanPrefix)) {
                 targetPrefixInput.value = cleanPrefix;
-                updateDifficultyEstimate(cleanPrefix);
-                checkReservedPrefix(cleanPrefix);
+                updatePrefix();
             }
         } else {
-            // If no prefix on load, disable the button
             generateBtn.disabled = true;
         }
 
