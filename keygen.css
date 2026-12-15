@@ -1,5 +1,4 @@
 /* Generator */
-.generator .doc-head .mono { margin-bottom: var(--gap-cta); }
 .generator .doc-tagline, .prefix-guide .links { margin-bottom: 0; }
 .workspace {
     display: grid;
